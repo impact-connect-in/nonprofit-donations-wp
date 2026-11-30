@@ -1,0 +1,19 @@
+name: I have an idea
+description: Tell us what would help your NGO.
+labels: ["idea"]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would help?
+      description: Say what you need in simple words.
+    validations:
+      required: true
+  - type: dropdown
+    id: who
+    attributes:
+      label: Who are you?
+      options:
+        - NGO staff or volunteer
+        - Developer
+        - Other

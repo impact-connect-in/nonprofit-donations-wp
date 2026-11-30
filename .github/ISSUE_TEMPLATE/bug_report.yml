@@ -1,0 +1,23 @@
+name: Something is not working
+description: Tell us what broke. Short and simple is fine.
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: Say what you did and what went wrong.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: For example 1.0.7. Find it on the Plugins or Themes page.
+  - type: markdown
+    attributes:
+      value: "Please do not post passwords, keys or personal details of real people."
