@@ -24,6 +24,7 @@ class ICND_Admin {
 		add_action( 'admin_post_icnd_create_privacy', array( __CLASS__, 'create_privacy' ) );
 		add_action( 'admin_post_icnd_verify', array( __CLASS__, 'do_verify' ) );
 		add_action( 'admin_post_icnd_export', array( __CLASS__, 'export' ) );
+		add_action( 'admin_post_icnd_export_donor_year', array( __CLASS__, 'export_donor_year' ) );
 		add_action( 'admin_post_icnd_clearref', array( __CLASS__, 'clear_ref' ) );
 	}
 
@@ -111,6 +112,11 @@ class ICND_Admin {
 				<input type="text" name="fy" value="<?php echo esc_attr( $f['fy'] ); ?>" placeholder="2026-27" size="8">
 				<button class="button"><?php echo esc_html__( 'Filter', 'impact-connect-nonprofits-donation' ); ?></button>
 				<a class="button" href="<?php echo esc_url( $exp ); ?>"><?php echo esc_html__( 'Export CSV', 'impact-connect-nonprofits-donation' ); ?></a>
+				<?php
+				$fy_now = ICND_DB::fy_for( current_time( 'mysql' ) );
+				$fy_url = wp_nonce_url( add_query_arg( array( 'action' => 'icnd_export_donor_year', 'fy' => $fy_now ), admin_url( 'admin-post.php' ) ), 'icnd_export_donor_year' );
+				?>
+				<a class="button" href="<?php echo esc_url( $fy_url ); ?>"><?php echo esc_html__( 'Yearly statement per donor (this FY)', 'impact-connect-nonprofits-donation' ); ?></a>
 			</form>
 			<table class="widefat striped" style="margin-top:1em">
 				<thead><tr>
@@ -469,6 +475,45 @@ class ICND_Admin {
 		// phpcs:enable
 		ICND_Settings::save( $new );
 		wp_safe_redirect( admin_url( 'admin.php?page=icnd-settings&saved=1' ) );
+		exit;
+	}
+
+	/**
+	 * Yearly statement per donor (one row per donor for one financial year, no PAN, formula-safe).
+	 */
+	public static function export_donor_year() {
+		if ( ! current_user_can( 'icnd_view_reports' ) ) {
+			wp_die( esc_html__( 'Not allowed.', 'impact-connect-nonprofits-donation' ), 403 );
+		}
+		check_admin_referer( 'icnd_export_donor_year' );
+		$fy = isset( $_GET['fy'] ) ? sanitize_text_field( wp_unslash( $_GET['fy'] ) ) : ICND_DB::fy_for( current_time( 'mysql' ) );
+		global $wpdb;
+		$t = ICND_DB::table( 'donations' );
+		$n = ICND_DB::table( 'donors' );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT n.name, n.email, n.phone, n.city, n.state, n.pincode, COUNT(d.id) AS cnt, COALESCE(SUM(d.amount_paise),0) AS total FROM {$t} d JOIN {$n} n ON n.id = d.donor_id WHERE d.status = 'paid' AND d.fy = %s GROUP BY d.donor_id ORDER BY total DESC", $fy ) );
+		nocache_headers();
+		header( 'Content-Type: text/csv; charset=utf-8' );
+		header( 'Content-Disposition: attachment; filename="donor-yearly-statement-' . sanitize_file_name( $fy ) . '.csv"' );
+		$out = fopen( 'php://output', 'w' ); // phpcs:ignore WordPress.WP.AlternativeFunctions
+		fputcsv( $out, array( 'fy', 'name', 'email', 'phone', 'city', 'state', 'pincode', 'donations', 'total_inr' ) );
+		foreach ( $rows as $r ) {
+			fputcsv(
+				$out,
+				array(
+					$fy,
+					self::csv_safe( $r->name ),
+					self::csv_safe( $r->email ),
+					self::csv_safe( $r->phone ),
+					self::csv_safe( $r->city ),
+					self::csv_safe( $r->state ),
+					self::csv_safe( $r->pincode ),
+					(int) $r->cnt,
+					number_format( $r->total / 100, 2, '.', '' ),
+				)
+			);
+		}
+		fclose( $out ); // phpcs:ignore WordPress.WP.AlternativeFunctions
 		exit;
 	}
 
