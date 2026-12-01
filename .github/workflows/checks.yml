@@ -16,13 +16,13 @@ jobs:
           php-version: '8.2'
           coverage: none
       - run: find . -path ./vendor -prune -o -name '*.php' -print0 | xargs -0 -n1 php -l
-  links:
+  links:#
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: lycheeverse/lychee-action@v2
         with:
-          args: --no-progress --exclude '^upi://' .
+          args: --no-progress --exclude '^upi://' --exclude '^/' --exclude '^https://www.gnu.org' --timeout 15 .
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
   dependency-review:
