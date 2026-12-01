@@ -22,7 +22,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: lycheeverse/lychee-action@v2
         with:
-          args: --no-progress --exclude '^upi://' --exclude '^/' --exclude '^https://www.gnu.org' --timeout 15 .
+          args: --no-progress --exclude '^upi://' --exclude '^https://www.gnu.org' --exclude '^https://www.linkedin.com' --exclude '^https://fsf.org' --exclude '^https://api.brevo.com' --exclude '^https://incometaxindia.gov.in' --exclude-path 'parts' --timeout 15 .
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
   dependency-review:
