@@ -98,6 +98,15 @@ class ICND_Block {
 		$heading = ! empty( $atts['heading'] ) ? $atts['heading'] : __( 'Make a donation', 'impact-connect-nonprofits-donation' );
 		$camp    = ! empty( $atts['campaign'] ) ? $atts['campaign'] : '';
 
+		// For a block pinned to one campaign, show its goal progress above the form.
+		$progress = '';
+		if ( '' !== $camp && preg_match( '/^cause-(\d+)$/', $camp, $mm ) ) {
+			$cid = (int) $mm[1];
+			if ( (int) get_post_meta( $cid, '_icnd_goal', true ) > 0 ) {
+				$progress = ICND_Cause::progress_html( $cid );
+			}
+		}
+
 		wp_enqueue_style( 'icnd-donate', ICND_URL . 'donate.css', array(), ICND_VERSION );
 		if ( $has_upi ) {
 			wp_enqueue_script( 'icnd-qr', ICND_URL . 'qrcode.js', array(), '2.0.4', true );
@@ -230,6 +239,7 @@ class ICND_Block {
 					<p class="icnd-reg"><?php echo esc_html( implode( ' | ', $bits ) ); ?> - <?php echo esc_html__( 'Checked against the official record', 'impact-connect-nonprofits-donation' ); ?> <a href="https://incometaxindia.gov.in/Pages/utilities/exempted-institutions.aspx" rel="noopener"><?php echo esc_html__( 'Verify yourself', 'impact-connect-nonprofits-donation' ); ?></a></p>
 				<?php endif; ?>
 				<h3 class="icnd-title"><?php echo esc_html( $heading ); ?></h3>
+				<?php echo $progress; // phpcs:ignore WordPress.Security.EscapeOutput -- built by ICND_Cause::progress_html. ?>
 				<?php if ( $has_upi ) : ?>
 					<p class="icnd-upi-note">
 						<?php
